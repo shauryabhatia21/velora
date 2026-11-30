@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {DrivingModel} from './dist/driving.js';
+import {safeCameraPosition} from './dist/camera-safety.js';
+import {readSettings,writeSettings,sanitizeSettings,restoreHandling} from './dist/settings.js';
+const road={isRoad:()=>true,colliders:[],heightAt:()=>.07};
+function run(car,seconds,input,settings={}){for(let i=0;i<seconds*120;i++)car.update(1/120,input,{maxSpeed:320,...settings},road);}
+const car=new DrivingModel();let shifts=0,prior=0,drop=false,lastRPM=900;
+for(let i=0;i<2400;i++){car.update(1/120,{throttle:1},{maxSpeed:320},road);if(car.gear>prior){shifts++;prior=car.gear;}if(car.shifting&&car.rpm<lastRPM)drop=true;lastRPM=car.rpm;assert.ok(car.rpm>=900&&car.rpm<=7200);assert.ok(Math.abs(car.bodyPitch)<.08&&Math.abs(car.bodyRoll)<.09);}
+assert.ok(shifts>=4&&drop,'Acceleration must shift gears and drop RPM');
+const highGear=car.gear;run(car,3,{brake:1});assert.ok(car.gear<highGear,'Braking downshifts');
+run(car,5,{brake:1});assert.equal(car.gear,-1);run(car,4,{throttle:1});assert.ok(car.gear>0);
+const snapshot=JSON.stringify(car);car.update(0,{throttle:1},{},road);assert.equal(JSON.stringify(car),snapshot,'Zero dt freezes dynamics');
+car.reset();run(car,2,{});assert.equal(car.rpm,900);assert.equal(car.gear,0);
+const modes=[];for(const drivingMode of ['arcade','sport','simulation']){const c=new DrivingModel();c.vz=c.speed=30;run(c,1,{throttle:.5,steer:.8},{drivingMode});modes.push(Math.abs(c.heading));}assert.ok(modes[0]>modes[1]&&modes[1]>modes[2],'Mode changes cornering limit');
+const drives=[];for(const drivetrain of ['fwd','rwd','awd']){const c=new DrivingModel();run(c,4,{throttle:1,steer:.1},{drivetrain});drives.push(c.speed);}assert.ok(drives[2]>drives[1]&&drives[1]>drives[0],'Drivetrain affects power delivery');
+const wall={...road,colliders:[{x:0,z:-4,halfX:5,halfZ:.05}]};
+const anchor={x:0,y:1.2,z:0},desired={x:0,y:3,z:-10};const safe=safeCameraPosition(anchor,desired,wall);assert.ok(safe.z>-3.55,'Camera stays in front of thin wall');
+assert.deepEqual(safeCameraPosition(anchor,desired,road),desired);
+const hill=safeCameraPosition(anchor,{x:0,y:-2,z:10},{...road,heightAt:()=>5});assert.ok(hill.y>=5.4);
+const diagonal=safeCameraPosition(anchor,{x:10,y:3,z:-10},{...road,colliders:[{x:5,z:-5,halfX:.1,halfZ:2}]});assert.ok(diagonal.x<4.5);
+const data=new Map([['velora-v1',JSON.stringify({maxSpeed:120,quality:'low',best:65,color:'#123456'})]]);const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+const migrated=readSettings(storage);assert.equal(migrated.prefs.maxSpeed,120);assert.equal(migrated.best,65);assert.equal(migrated.prefs.drivingMode,'sport');
+writeSettings({...migrated.prefs,drivingMode:'simulation',quality:'ultra'},65,storage);assert.equal(readSettings(storage).prefs.drivingMode,'simulation');
+assert.equal(sanitizeSettings({maxSpeed:Infinity,color:'bad',drivingMode:'bad'}).maxSpeed,360);
+assert.equal(sanitizeSettings({maxSpeed:500}).maxSpeed,400);
+data.set('velora-settings-v2',JSON.stringify({version:99,prefs:{}}));assert.equal(writeSettings({},0,storage),false,'Never overwrite future saves');
+assert.equal(readSettings({getItem:()=>{throw Error('blocked');}}).prefs.maxSpeed,360);
+const custom=sanitizeSettings({maxSpeed:140,handling:1.5,traction:false,deadzone:.3,drivingMode:'simulation',drivetrain:'fwd',abs:false,quality:'low',night:true,color:'#123456',volume:.8});
+const restored=restoreHandling(custom);
+assert.equal(restored.handling,1);assert.equal(restored.deadzone,.12);assert.equal(restored.drivingMode,'sport');assert.equal(restored.drivetrain,'rwd');assert.equal(restored.traction,true);assert.equal(restored.abs,true);
+for(const key of ['maxSpeed','quality','night','color','volume'])assert.equal(restored[key],custom[key],'Handling restore must preserve other preferences');
+assert.equal(custom.handling,1.5,'Restore does not mutate its input');
+data.delete('velora-settings-v2');writeSettings(restored,65,storage);assert.deepEqual(readSettings(storage),{prefs:restored,best:65});
+writeSettings({...restored,maxSpeed:400},65,storage);assert.equal(readSettings(storage).prefs.maxSpeed,400,'400 km/h preference survives reload');
+console.log(JSON.stringify({upgradeChecks:'passed',upshifts:shifts,modeCornerAngles:modes,drivetrainSpeeds:drives,cameraWallZ:safe.z}));

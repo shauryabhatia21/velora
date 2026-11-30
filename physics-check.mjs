@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('./dist/driving.js',import.meta.url),'utf8');
+const { DrivingModel } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const road = { isRoad: () => true, colliders: [], bounds:{minX:-1e5,maxX:1e5,minZ:-1e5,maxZ:1e5} };
+const defaults = {maxSpeed:260,handling:1,traction:true};
+function run(model,seconds,input,world=road,settings=defaults,fps=60) {
+  let collisions=0;
+  for(let i=0;i<Math.round(seconds*fps);i++) if(model.update(1/fps,input,settings,world).collision) collisions++;
+  return collisions;
+}
+const fast=new DrivingModel();
+run(fast,45,{throttle:1},road,{...defaults,maxSpeed:320});
+assert.ok(fast.speed*3.6>318 && fast.speed*3.6<321,'320 km/h setting must be reachable and enforced');
+const upgraded=new DrivingModel(),milestones={};
+for(let i=0;i<4800;i++){
+  upgraded.update(1/120,{throttle:1},{...defaults,maxSpeed:400},road);
+  for(const kmh of [100,200,300,399])if(!milestones[kmh]&&upgraded.speed*3.6>=kmh)milestones[kmh]=(i+1)/120;
+}
+assert.ok(milestones[100]<2&&milestones[200]<4.5,'Power upgrade must improve actual acceleration');
+assert.ok(upgraded.speed*3.6>399&&upgraded.speed*3.6<400.3,'400 km/h must be reachable without nitro');
+const maxNitro=new DrivingModel();run(maxNitro,35,{throttle:1,boost:true},road,{...defaults,maxSpeed:400});
+assert.ok(maxNitro.speed*3.6<=400.3&&maxNitro.speed*3.6>399,'Nitro still obeys the maximum governor');
+run(upgraded,1,{throttle:1},road,{...defaults,maxSpeed:80});
+assert.ok(upgraded.speed*3.6<320,'Lowering the governor during a fast drive actively slows the car');
+run(upgraded,3,{brake:1});assert.ok(upgraded.speed<.7,'Brakes can stop the upgraded car');
+const slow=new DrivingModel();
+run(slow,20,{throttle:1},road,{...defaults,maxSpeed:80});
+assert.ok(slow.speed*3.6>79 && slow.speed*3.6<81,'80 km/h governor');
+const before=slow.speed;
+run(slow,.6,{brake:1});
+assert.ok(slow.speed<before*.5,'brakes stop the car progressively');
+run(slow,4,{brake:1});
+assert.ok(slow.speed<-5,'holding brake from stop engages reverse');
+run(slow,3,{throttle:1});
+assert.ok(slow.speed>1,'accelerator brakes reverse, then drives forward');
+const nitro=new DrivingModel();
+run(nitro,12,{throttle:1});
+const reserve=nitro.boost;
+run(nitro,2,{throttle:1,boost:true});
+assert.ok(nitro.boost<reserve-.2 && nitro.boosting,'nitro uses a finite reserve');
+run(nitro,7,{throttle:1});
+assert.ok(nitro.boost>.95,'nitro regenerates after cooldown');
+const governedNitro=new DrivingModel();
+run(governedNitro,5,{throttle:1,boost:true},road,{...defaults,maxSpeed:120});
+assert.ok(governedNitro.speed*3.6<=120.3,'nitro respects the chosen speed cap');
+const a=new DrivingModel(),b=new DrivingModel();
+run(a,8,{throttle:.85,steer:.13},road,defaults,30);
+run(b,8,{throttle:.85,steer:.13},road,defaults,120);
+assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.05,'30/120 FPS physics results agree');
+const wall={...road,colliders:[{x:0,z:65,halfX:100,halfZ:.1}]};
+const crash=new DrivingModel();
+run(crash,3,{throttle:1});
+crash.vz=400/3.6;crash.speed=400/3.6;crash.z=61;
+const hit=run(crash,.2,{throttle:1},wall);
+assert.ok(hit>0 && crash.z<64,'high-speed car cannot tunnel through thin wall');
+const dirt=new DrivingModel();
+run(dirt,10,{throttle:1},{...road,isRoad:()=>false});
+assert.ok(dirt.speed<fast.speed*.65,'offroad surface slows the car');
+const drift=new DrivingModel();
+run(drift,5,{throttle:1});
+run(drift,.8,{throttle:1,steer:.8,handbrake:true});
+assert.ok(drift.drift>.2,'handbrake produces lateral slip');
+const reset=new DrivingModel({x:5,z:7,heading:.3});
+run(reset,4,{throttle:1});reset.reset({x:5,z:7,heading:.3});
+assert.equal(reset.speed,0);assert.equal(reset.x,5);assert.equal(reset.z,7);
+assert.equal(reset.heading,.3);assert.equal(reset.boost,1);
+let steeringCases=0;
+for(const heading of [0,Math.PI/2,-Math.PI/2,Math.PI])for(const speed of [12,-12])for(const steer of [-1,1]){
+  const turning=new DrivingModel({heading});turning.speed=speed;turning.vx=Math.sin(heading)*speed;turning.vz=Math.cos(heading)*speed;
+  run(turning,.5,{steer});
+  const rightX=-Math.cos(heading),rightZ=Math.sin(heading);
+  const rightDisplacement=turning.x*rightX+turning.z*rightZ;
+  assert.ok(rightDisplacement*steer>.1,'D/right must move camera-right and A/left camera-left');
+  const noseRight=Math.sin(turning.heading)*rightX+Math.cos(turning.heading)*rightZ;
+  assert.ok(noseRight*steer*Math.sign(speed)>0,'Nose turns with steering forward and oppositely in reverse');
+  steeringCases++;
+}
+console.log(JSON.stringify({passed:11,steeringCases,maxSpeedKmh:fast.speed*3.6,minGovernorKmh:before*3.6,nitroGovernorKmh:governedNitro.speed*3.6,frameRateDelta:Math.hypot(a.x-b.x,a.z-b.z),wallStopZ:crash.z,drift:drift.drift},null,2));
+console.log(JSON.stringify({powerUpgrade:'passed',accelerationSeconds:milestones,maxNitroKmh:maxNitro.speed*3.6}));
+
