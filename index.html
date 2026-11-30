@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131c21"><meta name="description" content="An open road. A setting sun. Your next great drive. Explore the coast in VELORA, with keyboard and controller support."><title>VELORA — Open Road</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<canvas id="game" aria-label="3D open world driving game"></canvas>
+<div id="vignette"></div><div id="speed-lines"></div><div id="speed-flash"></div>
+<div id="loading"><div class="wordmark">V E L O R A<span>OPEN ROAD</span></div><div class="load-line"><i></i></div><p id="load-message">Finding your next horizon…</p></div>
+<header class="topbar"><a href="#" id="brand" aria-label="Open pause menu"><svg width="32" height="27" viewBox="0 0 32 27"><path d="M2 2h8l7 15 7-15h6L18 25h-4z" fill="currentColor"/></svg><span>VELORA<small>OPEN ROAD</small></span></a><div class="world-info"><i class="live-dot"></i><span>AZURE COAST</span><b>·</b><span id="day-label">GOLDEN HOUR</span></div><div class="top-actions"><button id="garage-btn" class="icon-button" title="Vice City Garage" aria-label="Open garage">🏎</button><button id="radio-btn" class="icon-button" title="Vice City Radio" aria-label="Toggle radio">📻</button><span id="radio-pill" class="radio-pill" hidden>RADIO: OFF</span><span id="controller-status" class="input-chip"><svg width="17" height="13" viewBox="0 0 22 16"><path d="M6 2h10c3 0 5 11 3 12-2 1-4-3-5-3H8c-1 0-3 4-5 3C1 13 3 2 6 2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 5v5M3.5 7.5h5M15 6h1M17 9h1" stroke="currentColor" stroke-width="1.5"/></svg><span id="input-name">WASD READY</span></span><button id="sound-btn" class="icon-button" title="Toggle engine sound" aria-label="Toggle engine sound">♪</button><button id="settings-btn" class="icon-button" title="Settings" aria-label="Open settings">⚙</button></div></header>
+<main id="menu" class="menu">
+<div class="hero"><div class="eyebrow"><span class="tiny-line"></span> A WORLD WORTH GETTING LOST IN</div><h1>THE ROAD<br>IS <em>YOURS.</em></h1><p>No finish line. No wrong turns.<br>Just you, the coast, and the freedom to drive.</p><div class="hero-actions"><button id="drive-btn" class="button primary">LET’S DRIVE <span>↗</span></button><button id="menu-controls" class="button secondary">THE CONTROLS <span>⌘</span></button></div><div class="ready-note"><i class="live-dot"></i> KEYBOARD + GAMEPAD READY <span>·</span> OPEN WORLD</div></div>
+<div class="car-caption"><span>YOUR NEXT ESCAPE</span><h2>VXR <i>GT</i></h2><div><span>7-speed<small>AUTOMATIC</small></span><span id="hero-top-speed">360<small>TOP SPEED · KM/H</small></span><span><b id="hero-drivetrain">RWD</b><small>DRIVETRAIN</small></span></div></div>
+<div class="menu-bottom"><div class="location-title"><span>02 / A BIGGER WORLD AWAITS</span><button id="menu-map">EXPLORE PLACES ↗</button></div><div class="route-cards"><button class="route-card selected" data-route="free"><span class="route-symbol">〰</span><div><small>BRIDGE · MALL · AIRPORT · OLD TOWN</small><strong>Free roam</strong></div><span class="route-arrow">↗</span></button><button class="route-card" data-route="trial"><span class="route-symbol">◷</span><div><small>CHASE YOUR PERSONAL BEST</small><strong>Coastal time trial</strong></div><span class="route-arrow">↗</span></button><button class="route-card" data-route="night"><span class="route-symbol">☾</span><div><small>A DIFFERENT KIND OF DRIVE</small><strong>After hours</strong></div><span class="route-arrow">↗</span></button></div><div class="footer-meta"><span>BUILT FOR THE JOURNEY.</span><span>V.05 <i>●</i> POWER UPDATE</span></div></div>
+</main>
+<div id="hud" hidden>
+<div class="drive-heading"><span id="mode-label">FREE ROAM</span><h2 id="district">Coastal boulevard</h2><p id="objective">Find your own horizon.</p></div>
+<div id="race-panel" hidden><span id="race-state">COASTAL TIME TRIAL</span><strong id="race-time">00:00.00</strong><small id="race-progress">GATE 1 / 8</small><button id="quit-race" title="Leave time trial">×</button></div>
+<div class="map-widget"><div class="map-top"><span>AZURE COAST</span><button id="map-btn" title="Expand map">M ↗</button></div><canvas id="minimap" width="280" height="210" aria-label="Minimap"></canvas><div class="map-bottom"><span><i class="live-dot"></i> <b id="road-state">ON THE ROAD</b></span><span id="distance">0.0 KM</span></div></div>
+<div class="driving-hints"><span><kbd>W A S D</kbd> DRIVE</span><span><kbd>SPACE</kbd> DRIFT</span><span><kbd>SHIFT</kbd> BOOST</span><span><kbd>C</kbd> CAMERA</span><span><kbd>ESC</kbd> PAUSE</span></div>
+<div class="speed-widget"><div class="speed-top"><span id="camera-label">CHASE CAM</span><span id="shift-alert" class="shift-alert" hidden>SHIFT!</span><span id="gear">N</span></div><div class="speed-value"><strong id="speed">000</strong><span>KM/H</span></div><div class="rpm-track"><i id="rpm-fill"></i></div><div class="speed-details"><span id="throttle-label">VXR GT</span><span>LIMIT <b id="limit-label">360</b></span></div><div id="rpm-label" class="rpm-label">900 RPM</div><div class="boost-track"><i id="boost-fill"></i></div><div class="boost-label"><span>NITRO</span><span id="boost-label">READY</span></div><div id="launch-badge" class="launch-badge" hidden>🚀 LAUNCH READY</div></div>
+<div id="drift-indicator" hidden><div id="drift-tier">DRIFT</div><strong id="drift-score">0</strong><small>STYLE POINTS</small><span id="drift-mult" class="drift-mult">x1</span></div>
+<div id="speed-trap-hud" class="speed-trap-hud" hidden><span class="trap-icon">📸</span><div><strong id="trap-name">RADAR TRAP</strong><span id="trap-speed">000 KM/H</span><small id="trap-record">PERSONAL BEST</small></div></div>
+<div id="near-miss-hud" class="near-miss-hud" hidden><span>⚡ NEAR MISS</span><strong id="near-miss-pts">+250 PTS</strong></div>
+<div id="crosshair" class="crosshair" hidden></div>
+<div id="action-prompt" class="action-prompt" hidden><span class="action-key">[F]</span> <span id="action-text">ENTER VEHICLE</span></div>
+<div id="wasted-screen" class="wasted-screen" hidden><div class="wasted-title">WASTED</div><div id="wasted-sub" class="wasted-sub">HOSPITAL EXPENSES: $100</div></div>
+<div id="vice-hud" class="vice-hud">
+<div class="vice-top-row">
+<div id="wanted-stars" class="wanted-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+<div id="vice-cash" class="vice-cash">$00000000</div>
+</div>
+<div class="vice-bars-row">
+<div class="v-bar armor" title="Armor"><i id="armor-fill"></i></div>
+<div class="v-bar health" title="Health"><i id="health-fill"></i></div>
+</div>
+<div id="weapon-hud" class="weapon-hud">
+<div id="weapon-icon" class="weapon-icon">🔫</div>
+<div class="weapon-info">
+<span id="weapon-name">COLT .45</span>
+<strong id="weapon-ammo">17 / 120</strong>
+</div>
+</div>
+<div id="car-banner" class="car-banner" hidden>VXR INFERNUS</div>
+<div id="station-banner" class="station-banner" hidden>FLASH FM</div>
+<span id="player-mode-badge" class="player-mode-badge" hidden>ON FOOT</span>
+</div>
+<div id="stunt-hud" class="stunt-hud" hidden>
+<span class="stunt-title">★ INSANE STUNT BONUS ★</span>
+<div id="stunt-details">Distance: 45m · Height: 8m</div>
+<strong id="stunt-cash">REWARD $250</strong>
+</div>
+<button id="mobile-pause" class="icon-button" aria-label="Pause">Ⅱ</button>
+</div>
+<pre id="telemetry" class="telemetry" hidden></pre>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal-layer" hidden>
+<section id="pause-panel" class="panel" hidden><div class="panel-header"><div><span class="eyebrow">TAKE A BREATHER</span><h2>The road can wait.</h2></div><button class="close-panel" aria-label="Close pause menu">×</button></div><p class="muted">Your next horizon will be right here.</p><div class="pause-buttons"><button id="resume-btn" class="button primary">BACK TO THE DRIVE <span>↗</span></button><button id="pause-trial" class="button secondary">START TIME TRIAL <span>◷</span></button><button id="pause-settings" class="button secondary">DRIVING SETTINGS <span>⚙</span></button><button id="pause-controls" class="button secondary">KEYBOARD + CONTROLLER <span>⌘</span></button><button id="exit-btn" class="text-button">Return to main menu</button></div><div class="session-stats"><div><strong id="session-km">0.0</strong><span>KM EXPLORED</span></div><div><strong id="session-top">0</strong><span>TOP SPEED</span></div><div><strong id="session-best">—</strong><span>BEST LAP</span></div></div></section>
+<section id="settings-panel" class="panel wide" hidden><div class="panel-header"><div><span class="eyebrow">MAKE IT YOURS</span><h2>Your drive. Your rules.</h2></div><button class="close-panel" aria-label="Close settings">×</button></div><div class="settings-grid"><div class="setting-block"><label for="driving-mode">Driving mode</label><select id="driving-mode"><option value="arcade">Arcade · forgiving grip</option><option value="sport">Sport · balanced response</option><option value="simulation">Simulation · reduced assists</option></select><p>Changes grip, steering response and cornering limits.</p></div><div class="setting-block"><label for="drivetrain">Drivetrain setup</label><select id="drivetrain"><option value="rwd">Rear-wheel drive</option><option value="fwd">Front-wheel drive</option><option value="awd">All-wheel drive</option></select><p>Changes cornering traction and power delivery.</p></div><div class="setting-row"><div><strong>ABS assist</strong><p>Preserve steering grip under heavy braking.</p></div><input id="abs" type="checkbox" checked aria-label="ABS assist"></div><div class="setting-row"><div><strong>Performance monitor</strong><p>Live frame times, draw calls and memory counts.</p></div><input id="telemetry-toggle" type="checkbox" aria-label="Performance monitor"></div><div class="setting-block"><label for="max-speed">Top speed <output id="speed-output">360 km/h</output></label><input id="max-speed" type="range" min="80" max="400" step="10" value="360"><p>80–400 km/h. Choose your limit; hold Shift or B / ○ for nitro.</p></div><div class="setting-block"><label for="handling">Steering strength <output id="handling-output">100%</output></label><input id="handling" type="range" min="50" max="150" value="100"><p>Lower for gentle corrections; higher for tighter turns. Speed-sensitive steering is always active.</p></div><div class="setting-block"><label for="deadzone">Controller deadzone <output id="deadzone-output">12%</output></label><input id="deadzone" type="range" min="3" max="30" value="12"><p>Increase if the stick moves on its own.</p></div><div class="setting-block"><label for="volume">Engine volume <output id="volume-output">35%</output></label><input id="volume" type="range" min="0" max="100" value="35"><p>Synthesized engine, wind, and tire sound.</p></div><div class="setting-row"><div><strong>Traction assist</strong><p>A little help through the corners.</p></div><input id="traction" type="checkbox" checked aria-label="Traction assist"></div><div class="setting-row"><div><strong>After hours</strong><p>Switch to the coast after sunset.</p></div><input id="night" type="checkbox" aria-label="Night mode"></div><div class="setting-block"><label for="quality">Visual quality</label><select id="quality"><option value="ultra">Ultra · 4K shadows / higher resolution</option><option value="high">High · full atmosphere</option><option value="medium">Medium · balanced</option><option value="low">Low · performance</option></select></div><div class="setting-block"><label>Make a statement</label><div class="paint-swatches"><button class="swatch active" data-color="#c5e85b" style="--paint:#c5e85b" aria-label="Acid lime paint"></button><button class="swatch" data-color="#f2ece0" style="--paint:#f2ece0" aria-label="Pearl white paint"></button><button class="swatch" data-color="#ed683f" style="--paint:#ed683f" aria-label="Sunset orange paint"></button><button class="swatch" data-color="#5ca8be" style="--paint:#5ca8be" aria-label="Glacier blue paint"></button><button class="swatch" data-color="#3c4653" style="--paint:#3c4653" aria-label="Graphite paint"></button></div></div></div><div class="settings-actions"><button id="settings-done" class="button primary">LOOKS GOOD <span>✓</span></button><button id="restore-handling" class="button secondary">RESTORE HANDLING <span>↺</span></button></div><p class="settings-footnote">Restore the recommended Sport setup, steering, deadzone and assists. Your speed limit, paint and graphics stay as chosen.</p></section>
+<section id="controls-panel" class="panel wide" hidden><div class="panel-header"><div><span class="eyebrow">YOU’RE IN CONTROL</span><h2>Get into the flow.</h2></div><button class="close-panel" aria-label="Close controls">×</button></div><div class="control-columns"><div><h3>KEYBOARD</h3><dl><div><dt>Drive / Walk</dt><dd>W A S D / ↑ ↓ ← →</dd></div><div><dt>Enter / Exit Car</dt><dd>F</dd></div><div><dt>Shoot / Punch</dt><dd>CLICK / CTRL</dd></div><div><dt>Switch Weapon</dt><dd>Q / E</dd></div><div><dt>Sprint / Boost</dt><dd>SHIFT</dd></div><div><dt>Jump / Handbrake</dt><dd>SPACE</dd></div><div><dt>Garage / Horn</dt><dd>G / H</dd></div><div><dt>Camera / Reset</dt><dd>C / R</dd></div><div><dt>World map / Fullscreen</dt><dd>M</dd></div><div><dt>Pause / Resume</dt><dd>ESC</dd></div></dl></div><div><h3>CONTROLLER</h3><dl><div><dt>Accelerate · analog</dt><dd>RT / R2</dd></div><div><dt>Brake · analog / reverse</dt><dd>LT / L2</dd></div><div><dt>Steer · analog</dt><dd>LEFT STICK</dd></div><div><dt>Handbrake / drift</dt><dd>A / ✕</dd></div><div><dt>Nitro</dt><dd>B / ○</dd></div><div><dt>Camera / reset car</dt><dd>Y / △ · X / □</dd></div><div><dt>World map</dt><dd>VIEW / SHARE</dd></div><div><dt>Pause / resume</dt><dd>START / OPTIONS</dd></div></dl></div></div><p class="controller-note">Connect a controller, then press a button to activate it. Standard Xbox and PlayStation mappings are supported when recognized by your browser. Use Chrome or Edge over HTTPS or localhost.</p><button id="controls-done" class="button primary">READY TO ROLL <span>↗</span></button></section>
+<section id="map-panel" class="panel map-panel" hidden><div class="panel-header"><div><span class="eyebrow">THE WORLD EXPANSION</span><h2>A new place. A new story.</h2></div><button class="close-panel" aria-label="Close map">×</button></div><canvas id="big-map" width="1000" height="650" aria-label="Map of Azure Coast"></canvas><div class="map-legend"><span><i style="background:#c5e85b"></i> YOU</span><span><i style="background:#d6d8c7"></i> ROADS</span><span><i style="background:#e0a17c"></i> RAILWAY</span><span><i style="background:#69c9bd"></i> TRIAL</span></div><div class="destinations-heading"><span>CHOOSE A PLACE · FAST TRAVEL</span><span id="places-discovered">0 PLACES DISCOVERED</span></div><div id="travel-list" class="destination-grid"></div></section>
+<section id="result-panel" class="panel" hidden><div class="panel-header"><div><span class="eyebrow">COASTAL TIME TRIAL</span><h2 id="result-title">What a drive.</h2></div><button class="close-panel" aria-label="Close result">×</button></div><div class="result-time" id="result-time">00:00.00</div><p class="muted" id="result-detail">Your time has been saved on this device.</p><button id="race-again" class="button primary">ONE MORE RUN <span>↗</span></button><button id="result-free" class="button secondary">KEEP EXPLORING <span>〰</span></button></section>
+<section id="garage-panel" class="panel wide" hidden>
+<div class="panel-header"><div><span class="eyebrow">VICE CITY GARAGE</span><h2>Choose your ride.</h2></div><button class="close-panel" aria-label="Close garage">×</button></div>
+<p class="muted">Select any iconic Vice City vehicle to take out onto the streets immediately.</p>
+<div class="garage-grid">
+<div class="car-card">
+<span class="car-badge">SUPERCAR</span>
+<h3>VXR INFERNUS</h3>
+<p>Countach-inspired wedge supercar with razor handling and top speed.</p>
+<button id="select-infernus" class="button primary">DRIVE INFERNUS <span>↗</span></button>
+</div>
+<div class="car-card">
+<span class="car-badge">MUSCLE V8</span>
+<h3>STALLION 454</h3>
+<p>Roaring American V8 muscle with deep torque and rear burnout power.</p>
+<button id="select-stallion" class="button primary">DRIVE STALLION <span>↗</span></button>
+</div>
+<div class="car-card">
+<span class="car-badge">80s EXOTIC</span>
+<h3>CHEETAH GT</h3>
+<p>Low-slung Italian exotic with wide strakes and balanced grip.</p>
+<button id="select-cheetah" class="button primary">DRIVE CHEETAH <span>↗</span></button>
+</div>
+<div class="car-card">
+<span class="car-badge">VCPD CRUISER</span>
+<h3>VCPD INTERCEPTOR</h3>
+<p>Vice City Police cruiser with working flashing sirens and pushbar.</p>
+<button id="select-police" class="button primary">DRIVE VCPD <span>↗</span></button>
+</div>
+</div>
+</section>
+</div>
+<div id="touch-controls" hidden><div class="touch-steer"><button data-touch="left" aria-label="Steer left">←</button><button data-touch="right" aria-label="Steer right">→</button></div><div class="touch-pedals"><button data-touch="handbrake">DRIFT</button><button data-touch="boost">N₂O</button><button data-touch="brake">BRAKE</button><button data-touch="throttle" class="gas">GO</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>
