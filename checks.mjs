@@ -36,3 +36,4 @@ const physics=spawnSync(process.execPath,['physics-check.mjs'],{encoding:'utf8'}
 
 const upgrade=spawnSync(process.execPath,['upgrade-check.mjs'],{encoding:'utf8'});assert.equal(upgrade.status,0,upgrade.stderr);console.log(upgrade.stdout.trim());
 const steering=spawnSync(process.execPath,['steering-check.mjs'],{encoding:'utf8'});assert.equal(steering.status,0,steering.stderr);console.log(steering.stdout.trim());
+const visual=spawnSync(process.execPath,['visual-check.mjs'],{encoding:'utf8'});assert.equal(visual.status,0,visual.stderr);console.log(visual.stdout.trim());

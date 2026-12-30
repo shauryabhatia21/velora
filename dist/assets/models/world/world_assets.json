@@ -1,0 +1,308 @@
+[
+  {
+    "id": "jp_neon_tower",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/jp_neon_tower_lod0.glb",
+        "bytes": 11992,
+        "meshes": 4,
+        "triangles": 1324
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/jp_neon_tower_lod1.glb",
+        "bytes": 8492,
+        "meshes": 4,
+        "triangles": 490
+      }
+    }
+  },
+  {
+    "id": "jp_street_shop",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/jp_street_shop_lod0.glb",
+        "bytes": 10292,
+        "meshes": 6,
+        "triangles": 408
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/jp_street_shop_lod1.glb",
+        "bytes": 9412,
+        "meshes": 6,
+        "triangles": 208
+      }
+    }
+  },
+  {
+    "id": "ch_chalet",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/ch_chalet_lod0.glb",
+        "bytes": 7428,
+        "meshes": 4,
+        "triangles": 440
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/ch_chalet_lod1.glb",
+        "bytes": 6732,
+        "meshes": 4,
+        "triangles": 206
+      }
+    }
+  },
+  {
+    "id": "it_villa_ochre",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_villa_ochre_lod0.glb",
+        "bytes": 10544,
+        "meshes": 6,
+        "triangles": 668
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_villa_ochre_lod1.glb",
+        "bytes": 9548,
+        "meshes": 6,
+        "triangles": 250
+      }
+    }
+  },
+  {
+    "id": "it_villa_coral",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_villa_coral_lod0.glb",
+        "bytes": 10544,
+        "meshes": 6,
+        "triangles": 668
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_villa_coral_lod1.glb",
+        "bytes": 9552,
+        "meshes": 6,
+        "triangles": 250
+      }
+    }
+  },
+  {
+    "id": "de_euro_block",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/de_euro_block_lod0.glb",
+        "bytes": 5368,
+        "meshes": 3,
+        "triangles": 252
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/de_euro_block_lod1.glb",
+        "bytes": 4740,
+        "meshes": 3,
+        "triangles": 122
+      }
+    }
+  },
+  {
+    "id": "us_diner_stop",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/us_diner_stop_lod0.glb",
+        "bytes": 7872,
+        "meshes": 5,
+        "triangles": 276
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/us_diner_stop_lod1.glb",
+        "bytes": 7320,
+        "meshes": 5,
+        "triangles": 162
+      }
+    }
+  },
+  {
+    "id": "tree_sakura",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_sakura_lod0.glb",
+        "bytes": 6584,
+        "meshes": 2,
+        "triangles": 476
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_sakura_lod1.glb",
+        "bytes": 5060,
+        "meshes": 2,
+        "triangles": 214
+      }
+    }
+  },
+  {
+    "id": "tree_alpine_spruce",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_alpine_spruce_lod0.glb",
+        "bytes": 7428,
+        "meshes": 3,
+        "triangles": 316
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_alpine_spruce_lod1.glb",
+        "bytes": 5912,
+        "meshes": 3,
+        "triangles": 156
+      }
+    }
+  },
+  {
+    "id": "tree_cypress",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_cypress_lod0.glb",
+        "bytes": 4280,
+        "meshes": 2,
+        "triangles": 224
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_cypress_lod1.glb",
+        "bytes": 3700,
+        "meshes": 2,
+        "triangles": 116
+      }
+    }
+  },
+  {
+    "id": "tree_olive",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_olive_lod0.glb",
+        "bytes": 5188,
+        "meshes": 2,
+        "triangles": 304
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tree_olive_lod1.glb",
+        "bytes": 4140,
+        "meshes": 2,
+        "triangles": 136
+      }
+    }
+  },
+  {
+    "id": "mojave_boulder",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/mojave_boulder_lod0.glb",
+        "bytes": 8348,
+        "meshes": 1,
+        "triangles": 320
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/mojave_boulder_lod1.glb",
+        "bytes": 4516,
+        "meshes": 1,
+        "triangles": 144
+      }
+    }
+  },
+  {
+    "id": "mojave_cactus",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/mojave_cactus_lod0.glb",
+        "bytes": 2756,
+        "meshes": 1,
+        "triangles": 108
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/mojave_cactus_lod1.glb",
+        "bytes": 2052,
+        "meshes": 1,
+        "triangles": 48
+      }
+    }
+  },
+  {
+    "id": "autobahn_gantry",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/autobahn_gantry_lod0.glb",
+        "bytes": 6772,
+        "meshes": 2,
+        "triangles": 648
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/autobahn_gantry_lod1.glb",
+        "bytes": 5504,
+        "meshes": 2,
+        "triangles": 248
+      }
+    }
+  },
+  {
+    "id": "tunnel_portal",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tunnel_portal_lod0.glb",
+        "bytes": 3440,
+        "meshes": 2,
+        "triangles": 84
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/tunnel_portal_lod1.glb",
+        "bytes": 3124,
+        "meshes": 2,
+        "triangles": 36
+      }
+    }
+  },
+  {
+    "id": "boat_riviera",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/boat_riviera_lod0.glb",
+        "bytes": 5140,
+        "meshes": 3,
+        "triangles": 120
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/boat_riviera_lod1.glb",
+        "bytes": 5352,
+        "meshes": 3,
+        "triangles": 120
+      }
+    }
+  },
+  {
+    "id": "it_harbour_pier",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_harbour_pier_lod0.glb",
+        "bytes": 3724,
+        "meshes": 2,
+        "triangles": 148
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/it_harbour_pier_lod1.glb",
+        "bytes": 3328,
+        "meshes": 2,
+        "triangles": 76
+      }
+    }
+  },
+  {
+    "id": "roadside_sign",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/roadside_sign_lod0.glb",
+        "bytes": 2728,
+        "meshes": 2,
+        "triangles": 36
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\world/roadside_sign_lod1.glb",
+        "bytes": 2692,
+        "meshes": 2,
+        "triangles": 36
+      }
+    }
+  }
+]

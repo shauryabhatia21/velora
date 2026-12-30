@@ -2,31 +2,46 @@ import * as THREE from './vendor/three.module.js';
 
 // Northern destinations. All shared props are instanced; all lettering shares
 // one atlas. Driving space is flat and every solid building has a footprint.
-export function createDistricts(scene) {
+export function createDistricts(scene, textures = null, sharedChunks = null) {
   const group=new THREE.Group();group.name='VELORA • Galleria, Skyline & Old Town';scene.add(group);
   const colliders=[];
+  const CHUNK_SIZE=512;
+  const chunkMap=sharedChunks||new Map();
+  const getChunk=(cx,cz)=>{
+    const k=`${cx}:${cz}`;
+    let c=chunkMap.get(k);
+    if(!c){
+      const cg=new THREE.Group();cg.name=`Chunk_${cx}_${cz}`;scene.add(cg);
+      const dg=new THREE.Group();cg.add(dg);
+      c={cx,cz,centerX:(cx+.5)*CHUNK_SIZE,centerZ:(cz+.5)*CHUNK_SIZE,group:cg,detailGroup:dg};
+      chunkMap.set(k,c);
+    }
+    return c;
+  };
   let seed=62981;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
   const range=(a,b)=>a+(b-a)*random();
   const geom={box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,32),orb:new THREE.IcosahedronGeometry(1,1),roof:new THREE.ConeGeometry(1,1,4)};
   const mats={
-    facade:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72}),
-    stone:new THREE.MeshStandardMaterial({color:0xe1d4be,roughness:.88}),
-    glass:new THREE.MeshStandardMaterial({color:0x5a8993,metalness:.55,roughness:.2}),
-    metal:new THREE.MeshStandardMaterial({color:0x66777b,metalness:.64,roughness:.38}),
-    road:new THREE.MeshStandardMaterial({color:0x727a78,roughness:.94}),
+    facade:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.74,...(textures?{normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.3,.3)}:{})}),
+    stone:new THREE.MeshStandardMaterial({color:0xe1d4be,roughness:.88,...(textures?{map:textures.stone.map,normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.4,.4)}:{})}),
+    glass:new THREE.MeshStandardMaterial({color:0xaecad2,metalness:.68,roughness:.24,envMapIntensity:1.4,...(textures?{map:textures.curtainGlass.map,roughnessMap:textures.curtainGlass.roughnessMap,normalMap:textures.curtainGlass.normalMap,emissiveMap:textures.curtainGlass.emissiveMap,emissive:0xffd89e,emissiveIntensity:.08}:{})}),
+    metal:new THREE.MeshStandardMaterial({color:0x66777b,metalness:.72,roughness:.32}),
+    road:new THREE.MeshStandardMaterial({color:0x969b98,roughness:.94,...(textures?{map:textures.asphalt.map,normalMap:textures.asphalt.normalMap,roughnessMap:textures.asphalt.roughnessMap,normalScale:new THREE.Vector2(.26,.26)}:{})}),
     line:new THREE.MeshStandardMaterial({color:0xe9eadc,roughness:.82}),
     dark:new THREE.MeshStandardMaterial({color:0x24323a,roughness:.6}),
-    foliage:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,side:THREE.DoubleSide}),
-    wood:new THREE.MeshStandardMaterial({color:0x88745a,roughness:.94}),
-    roof:new THREE.MeshStandardMaterial({color:0xb87851,roughness:.94}),
-    car:new THREE.MeshStandardMaterial({color:0xffffff,metalness:.45,roughness:.28}),
+    foliage:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,side:THREE.DoubleSide,...(textures?{map:textures.foliage.map,roughnessMap:textures.foliage.roughnessMap}:{})}),
+    wood:new THREE.MeshStandardMaterial({color:0x9b8668,roughness:.92,...(textures?{map:textures.wood.map,normalMap:textures.wood.normalMap,roughnessMap:textures.wood.roughnessMap}:{})}),
+    roof:new THREE.MeshStandardMaterial({color:0xd08962,roughness:.9,...(textures?{map:textures.roofTile.map,normalMap:textures.roofTile.normalMap,roughnessMap:textures.roofTile.roughnessMap}:{})}),
+    car:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.65,roughness:.22,clearcoat:1,clearcoatRoughness:.1}),
     light:new THREE.MeshStandardMaterial({color:0xffe7b5,emissive:0xffcc84,emissiveIntensity:.65,roughness:.5}),
   };
   const batches=new Map(),dummy=new THREE.Object3D();
   const add=(geometry,material,x,y,z,sx=1,sy=1,sz=1,ry=0,color=null,rx=0,rz=0)=>{
-    const key=geometry.uuid+material.uuid;
-    if(!batches.has(key))batches.set(key,{geometry,material,items:[]});
+    const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
+    const isDetail=material===mats.line||material===mats.light||(Math.max(sx,sy,sz)<3.8&&sy<1.1);
+    const key=`${cx}:${cz}:${isDetail?1:0}:${geometry.uuid}:${material.uuid}`;
+    if(!batches.has(key))batches.set(key,{cx,cz,isDetail,geometry,material,items:[]});
     dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
     batches.get(key).items.push({matrix:dummy.matrix.clone(),color});
   };
@@ -278,11 +293,14 @@ export function createDistricts(scene) {
   const signMaterial=new THREE.MeshStandardMaterial({map:atlasTexture,emissiveMap:atlasTexture,emissive:0xffffff,emissiveIntensity:.035,roughness:.65,side:THREE.DoubleSide});
   const signGeometry=new THREE.BufferGeometry();signGeometry.setAttribute('position',new THREE.Float32BufferAttribute(signPositions,3));signGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(signUV,2));signGeometry.setIndex(signIndices);signGeometry.computeVertexNormals();
   const lettering=new THREE.Mesh(signGeometry,signMaterial);lettering.name='District signage atlas';group.add(lettering);
-  for(const {geometry,material,items} of batches.values()) {
+  for(const {cx,cz,isDetail,geometry,material,items} of batches.values()) {
     const inst=new THREE.InstancedMesh(geometry,material,items.length);
     for(let i=0;i<items.length;i++){inst.setMatrixAt(i,items[i].matrix);if(items[i].color!==null)inst.setColorAt(i,new THREE.Color(items[i].color));}
     inst.instanceMatrix.needsUpdate=true;if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
-    inst.receiveShadow=true;inst.castShadow=material!==mats.line&&material!==mats.road&&material!==mats.light;inst.computeBoundingSphere();group.add(inst);
+    inst.receiveShadow=true;inst.castShadow=!isDetail&&material!==mats.road;inst.computeBoundingSphere();
+    if(isDetail)inst.layers.set(1);
+    const chunk=getChunk(cx,cz);
+    (isDetail?chunk.detailGroup:chunk.group).add(inst);
   }
   const landmarks=[
     {id:'mall',name:'Azure Galleria',kind:'Shopping & entertainment',x:500,z:1630,arrival:{x:500,z:1480,heading:0},description:'A glass-roofed shopping destination with flagship stores, cinema, rooftop dining and a spacious parking plaza.'},

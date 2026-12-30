@@ -1,0 +1,122 @@
+[
+  {
+    "id": "velora_gt",
+    "name": "VELORA VXR GT",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/velora_gt_lod0.glb",
+        "bytes": 73160,
+        "meshes": 27,
+        "triangles": 6388
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/velora_gt_lod1.glb",
+        "bytes": 58916,
+        "meshes": 27,
+        "triangles": 3741
+      },
+      "lod2": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/velora_gt_lod2.glb",
+        "bytes": 41364,
+        "meshes": 27,
+        "triangles": 2238
+      }
+    }
+  },
+  {
+    "id": "kurama_rs",
+    "name": "Kurama RS Coupe",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kurama_rs_lod0.glb",
+        "bytes": 74520,
+        "meshes": 27,
+        "triangles": 6484
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kurama_rs_lod1.glb",
+        "bytes": 59600,
+        "meshes": 27,
+        "triangles": 3785
+      },
+      "lod2": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kurama_rs_lod2.glb",
+        "bytes": 41560,
+        "meshes": 27,
+        "triangles": 2250
+      }
+    }
+  },
+  {
+    "id": "kaiser_s8",
+    "name": "Kaiser S8 Autobahn",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kaiser_s8_lod0.glb",
+        "bytes": 75200,
+        "meshes": 27,
+        "triangles": 6532
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kaiser_s8_lod1.glb",
+        "bytes": 59564,
+        "meshes": 27,
+        "triangles": 3780
+      },
+      "lod2": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/kaiser_s8_lod2.glb",
+        "bytes": 41204,
+        "meshes": 27,
+        "triangles": 2218
+      }
+    }
+  },
+  {
+    "id": "alpin_x7",
+    "name": "Alpin X7 Allroad",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/alpin_x7_lod0.glb",
+        "bytes": 73116,
+        "meshes": 27,
+        "triangles": 6264
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/alpin_x7_lod1.glb",
+        "bytes": 58444,
+        "meshes": 27,
+        "triangles": 3617
+      },
+      "lod2": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/alpin_x7_lod2.glb",
+        "bytes": 40456,
+        "meshes": 27,
+        "triangles": 2114
+      }
+    }
+  },
+  {
+    "id": "monza_spider",
+    "name": "Monza Spider Riviera",
+    "lods": {
+      "lod0": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/monza_spider_lod0.glb",
+        "bytes": 71388,
+        "meshes": 27,
+        "triangles": 6176
+      },
+      "lod1": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/monza_spider_lod1.glb",
+        "bytes": 57088,
+        "meshes": 27,
+        "triangles": 3554
+      },
+      "lod2": {
+        "path": "C:\\Users\\shaur\\.gemini\\antigravity\\brain\\b0e9e6ca-2e8d-47e2-b580-e2831f544d75\\scratch\\velora_upgraded\\dist\\assets\\models\\vehicles/monza_spider_lod2.glb",
+        "bytes": 39948,
+        "meshes": 27,
+        "triangles": 2065
+      }
+    }
+  }
+]

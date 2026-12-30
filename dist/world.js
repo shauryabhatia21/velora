@@ -3,6 +3,17 @@ import { createBridge, bridgeHeight } from './bridge.js';
 import { createDistricts } from './districts.js';
 import { createRailway } from './railway.js';
 import { createAirport } from './airport.js';
+import { createPBRTextures } from './textures.js';
+import { createSurfaceSystem } from './surface.js';
+import { createTerrainSystem } from './terrain.js';
+import { createWaterSystem } from './water.js';
+import { createAtmosphereSystem } from './atmosphere.js';
+import { createCloudSystem } from './clouds.js';
+import { createWeatherController } from './weather.js';
+import {
+  REGIONS, EXPANSION_ROADS, EXPANSION_LANDMARKS, TUNNELS, WATER_POOLS,
+  getRegionAt, evaluateTunnelFloor, sampleSplineRoadElevation, buildInternationalRegions,
+} from './regions.js';
 
 // World dimensions are metres; the bridge supplies a continuous elevated surface.
 export function createWorld(scene) {
@@ -32,6 +43,7 @@ export function createWorld(scene) {
     {name:'Central Station Drive',width:26,points:[{x:1030,z:300},{x:1030,z:530}]},
     {name:'Airport Service Road',width:24,points:[{x:1450,z:300},{x:1450,z:100},{x:2020,z:100}]},
     {name:'Azure Airport Runway',width:65,points:[{x:2020,z:-500},{x:2020,z:900}]},
+    ...EXPANSION_ROADS,
   ];
   const segments = [];
   for (const road of roads) for (let i=1; i<road.points.length; i++) {
@@ -43,15 +55,29 @@ export function createWorld(scene) {
     const t=Math.max(0,Math.min(1,((x-s.a.x)*s.dx+(z-s.a.z)*s.dz)/(s.length*s.length)));
     return Math.hypot(x-s.a.x-s.dx*t,z-s.a.z-s.dz*t);
   };
+  const CELL_SIZE=64;
+  const segGrid=new Map();
+  const segKey=(cx,cz)=>(cx+1024)*4096+(cz+1024);
+  for(const s of segments) {
+    const pad=s.road.width*.5+28;
+    const minCx=Math.floor((Math.min(s.a.x,s.b.x)-pad)/CELL_SIZE), maxCx=Math.floor((Math.max(s.a.x,s.b.x)+pad)/CELL_SIZE);
+    const minCz=Math.floor((Math.min(s.a.z,s.b.z)-pad)/CELL_SIZE), maxCz=Math.floor((Math.max(s.a.z,s.b.z)+pad)/CELL_SIZE);
+    for(let cx=minCx;cx<=maxCx;cx++)for(let cz=minCz;cz<=maxCz;cz++){
+      const k=segKey(cx,cz);if(!segGrid.has(k))segGrid.set(k,[]);segGrid.get(k).push(s);
+    }
+  }
   const roadDistance = (x,z) => {
+    const list=segGrid.get(segKey(Math.floor(x/CELL_SIZE),Math.floor(z/CELL_SIZE)));
+    if(!list)return Infinity;
     let d=Infinity;
-    for (const s of segments) d=Math.min(d,distanceToSegment(x,z,s)-s.road.width/2);
+    for(let i=0;i<list.length;i++)d=Math.min(d,distanceToSegment(x,z,list[i])-list[i].road.width/2);
     return d;
   };
   const isRoad = (x,z) => roadDistance(x,z)<1.6;
   const isJunction = (x,z,own,extra=0) => segments.some(s=>s.road!==own && distanceToSegment(x,z,s)<s.road.width/2+extra);
 
   // Shared geometry/material batches keep the richly dressed world inexpensive.
+  const textures=createPBRTextures();
   const batches=new Map();
   const box=new THREE.BoxGeometry(1,1,1);
   const trunk=new THREE.CylinderGeometry(.65,1,1,7);
@@ -60,50 +86,55 @@ export function createWorld(scene) {
   const cone=new THREE.ConeGeometry(1,1,7);
   const disk=new THREE.CylinderGeometry(1,1,1,32);
   const materials={
-    stone: new THREE.MeshStandardMaterial({color:0xe2d3ba,roughness:.9}),
-    concrete:new THREE.MeshStandardMaterial({color:0xb5b2a5,roughness:.94}),
-    white:new THREE.MeshStandardMaterial({color:0xf2edda,roughness:.6}),
+    stone: new THREE.MeshStandardMaterial({color:0xe2d3ba,map:textures.stone.map,normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.45,.45),roughness:.9}),
+    concrete:new THREE.MeshStandardMaterial({color:0xb5b2a5,normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.3,.3),roughness:.94}),
+    white:new THREE.MeshStandardMaterial({color:0xf2edda,normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.22,.22),roughness:.62}),
     dark:new THREE.MeshStandardMaterial({color:0x35434b,roughness:.64,metalness:.2}),
-    metal:new THREE.MeshStandardMaterial({color:0x778184,roughness:.43,metalness:.65}),
-    glass:new THREE.MeshStandardMaterial({color:0x446a73,roughness:.23,metalness:.42}),
-    facade:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72}),
-    bark:new THREE.MeshStandardMaterial({color:0x80745a,roughness:1}),
-    foliage:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95}),
-    palm:new THREE.MeshStandardMaterial({color:0x68764d,roughness:.9,side:THREE.DoubleSide}),
+    metal:new THREE.MeshStandardMaterial({color:0x778184,roughness:.36,metalness:.72}),
+    glass:new THREE.MeshStandardMaterial({color:0xaecad2,map:textures.curtainGlass.map,normalMap:textures.curtainGlass.normalMap,roughnessMap:textures.curtainGlass.roughnessMap,emissiveMap:textures.curtainGlass.emissiveMap,emissive:0xffd89e,emissiveIntensity:.08,roughness:.24,metalness:.68,envMapIntensity:1.4}),
+    facade:new THREE.MeshStandardMaterial({color:0xffffff,normalMap:textures.stone.normalMap,roughnessMap:textures.stone.roughnessMap,normalScale:new THREE.Vector2(.28,.28),roughness:.74}),
+    bark:new THREE.MeshStandardMaterial({color:0x9c8b70,map:textures.wood.map,normalMap:textures.wood.normalMap,roughnessMap:textures.wood.roughnessMap,roughness:.96}),
+    foliage:new THREE.MeshStandardMaterial({color:0xffffff,map:textures.foliage.map,roughnessMap:textures.foliage.roughnessMap,roughness:.88}),
+    palm:new THREE.MeshStandardMaterial({color:0x4f7836,map:textures.foliage.map,roughnessMap:textures.foliage.roughnessMap,roughness:.85,side:THREE.DoubleSide}),
     warmLight:new THREE.MeshStandardMaterial({color:0xffdfa0,emissive:0xffc66b,emissiveIntensity:.7,roughness:.5}),
     line:new THREE.MeshStandardMaterial({color:0xe9e6d7,roughness:.85}),
     yellow:new THREE.MeshStandardMaterial({color:0xe8ba62,roughness:.8}),
-    terracotta:new THREE.MeshStandardMaterial({color:0xb87552,roughness:.92}),
+    terracotta:new THREE.MeshStandardMaterial({color:0xd08962,map:textures.roofTile.map,normalMap:textures.roofTile.normalMap,roughnessMap:textures.roofTile.roughnessMap,normalScale:new THREE.Vector2(.4,.4),roughness:.86}),
+  };
+  const CHUNK_SIZE=512;
+  const chunkMap=new Map();
+  const getChunk=(cx,cz)=>{
+    const k=`${cx}:${cz}`;
+    let c=chunkMap.get(k);
+    if(!c){
+      const cg=new THREE.Group();cg.name=`WorldChunk_${cx}_${cz}`;scene.add(cg);
+      const dg=new THREE.Group();cg.add(dg);
+      c={cx,cz,centerX:(cx+.5)*CHUNK_SIZE,centerZ:(cz+.5)*CHUNK_SIZE,group:cg,detailGroup:dg};
+      chunkMap.set(k,c);
+    }
+    return c;
   };
   const transform=new THREE.Object3D();
   const add=(geom,mat,x,y,z,sx=1,sy=1,sz=1,ry=0,color=null,rx=0,rz=0) => {
-    const key=geom.uuid+mat.uuid;
-    if(!batches.has(key)) batches.set(key,{geom,mat,items:[]});
+    const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
+    const isDetail=mat===materials.line||mat===materials.yellow||mat===materials.warmLight||(mat===materials.dark&&Math.max(sx,sy,sz)<3.4)||(mat===materials.stone&&Math.max(sx,sy,sz)<4.5&&sy<.6);
+    const key=`${cx}:${cz}:${isDetail?1:0}:${geom.uuid}:${mat.uuid}`;
+    if(!batches.has(key)) batches.set(key,{cx,cz,isDetail,geom,mat,items:[]});
     transform.position.set(x,y,z); transform.rotation.set(rx,ry,rz); transform.scale.set(sx,sy,sz); transform.updateMatrix();
     batches.get(key).items.push({matrix:transform.matrix.clone(),color});
   };
   const block=(mat,x,y,z,w,h,d,rotation=0,color=null) => add(box,mat,x,y,z,w,h,d,rotation,color);
   const mesh=(geometry,material) => { const m=new THREE.Mesh(geometry,material); m.receiveShadow=true; group.add(m); return m; };
 
-  // Atmosphere with a soft, physically plausible sunset gradient and solar disc.
-  const skyMaterial=new THREE.ShaderMaterial({
-    side:THREE.BackSide, depthWrite:false,
-    uniforms:{night:{value:0},sunDirection:{value:new THREE.Vector3(-.66,.29,.69).normalize()}},
-    vertexShader:`varying vec3 vDirection; void main(){vDirection=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.99999;}`,
-    fragmentShader:`varying vec3 vDirection; uniform float night; uniform vec3 sunDirection;
-      void main(){vec3 d=normalize(vDirection); float h=pow(clamp(d.y,0.,1.),.46);
-      vec3 day=mix(vec3(.89,.77,.61),vec3(.38,.60,.68),h);
-      day=mix(day,vec3(.95,.87,.74),pow(1.-abs(d.y),9.)*.48);
-      float sun=max(dot(d,sunDirection),0.);
-      day+=vec3(1.,.72,.40)*pow(sun,50.)*.22;
-      day+=vec3(1.,.86,.61)*smoothstep(.99955,.99986,sun)*2.6;
-      vec3 dusk=mix(vec3(.13,.16,.23),vec3(.028,.055,.11),h);
-      vec3 col=mix(day,dusk,night); gl_FragColor=vec4(col,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }`
-  });
-  const sky=mesh(new THREE.SphereGeometry(6500,32,16),skyMaterial); sky.frustumCulled=false; sky.renderOrder=-10;
+  // Advanced atmospheric scattering sky, weather state, volumetric clouds, erosion terrain, surface tracks & reflective bay water.
+  const weather=createWeatherController();
+  const atmosphere=createAtmosphereSystem(scene);
+  const clouds=createCloudSystem(scene);
+  const surfaceSystem=createSurfaceSystem(scene,textures);
+  const terrain=createTerrainSystem(roads,segments,surfaceSystem);
+  group.add(terrain.group);
+  const waterSystem=createWaterSystem(scene);
+
   scene.background=new THREE.Color(0xd7c1a2);
   scene.fog=new THREE.FogExp2(0xd9c7ab,.00052);
   const hemisphere=new THREE.HemisphereLight(0xc7e3e7,0x958267,2.1);
@@ -119,39 +150,16 @@ export function createWorld(scene) {
   scene.add(sun); scene.add(sun.target);
   const ambient=new THREE.AmbientLight(0xffe8cc,.24); scene.add(ambient);
 
-  const groundMat=new THREE.MeshStandardMaterial({color:0xb1af8b,roughness:1});
-  const ground=mesh(new THREE.PlaneGeometry(5700,8000),groundMat);
-  ground.rotation.x=-Math.PI/2; ground.position.set(2200,-.025,0);
-  const beachMat=new THREE.MeshStandardMaterial({color:0xdcc9a4,roughness:1});
+  const beachMat=new THREE.MeshStandardMaterial({color:0xc8b48e,map:textures.sand.map,normalMap:textures.sand.normalMap,roughnessMap:textures.sand.roughnessMap,normalScale:new THREE.Vector2(.35,.35),roughness:.92});
   const beach=mesh(new THREE.PlaneGeometry(110,6000,1,40),beachMat);
   beach.rotation.x=-Math.PI/2; beach.position.set(-605,.005,0);
-  // Narrow bands of wet sand and a continuous promenade ground the waterfront.
-  block(materials.stone,-653,.018,0,14,.03,6000,0,0xc2b99c);
-  block(materials.concrete,-553,.055,100,13,.11,2100,0,0xc9c4ad);
-  block(materials.stone,-563,.16,100,1.1,.32,2100);
-  block(materials.stone,-543,.16,100,.8,.32,2100);
-
-  const waterUniforms={time:{value:0},night:{value:0},sunDirection:{value:new THREE.Vector3(-.66,.29,.69).normalize()}};
-  const waterMat=new THREE.ShaderMaterial({
-    uniforms:waterUniforms,
-    vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`varying vec3 vWorld; uniform float time; uniform float night; uniform vec3 sunDirection;
-      void main(){vec2 p=vWorld.xz; float a=sin(p.x*.115+p.y*.073+time*.72);float b=sin(p.x*.24-p.y*.18+time*.95);float c=sin(p.x*.52+p.y*.35-time*1.2);
-      vec3 n=normalize(vec3((a+b*.4)*.11,1.,(b+c*.3)*.09)); vec3 eye=normalize(cameraPosition-vWorld);
-      float glint=pow(max(dot(reflect(-sunDirection,n),eye),0.),100.);
-      float fres=pow(1.-max(dot(n,eye),0.),3.);
-      vec3 col=mix(vec3(.105,.32,.36),vec3(.43,.61,.61),fres*.72);
-      col+=(a+b)*.014; col+=vec3(1.,.78,.43)*glint*.8;
-      float shore=1.-smoothstep(0.,20.,abs(p.x+656.));
-      float foam=pow(max(sin(p.x*.7+sin(p.y*.04)*1.5+time*.6),0.),18.)*shore;
-      col=mix(col,vec3(.86,.87,.76),foam*.6);col*=mix(1.,.24,night);
-      gl_FragColor=vec4(col,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }`
-  });
-  const water=mesh(new THREE.PlaneGeometry(11000,11000),waterMat);
-  water.rotation.x=-Math.PI/2;water.position.set(-1000,-.08,0);water.receiveShadow=false;
+  // Narrow bands of wet sand and segmented boardwalk ground the waterfront cleanly within 512m chunks.
+  for(let z=-1150;z<=1150;z+=256)block(materials.stone,-653,.018,z,14,.03,256,0,0xc2b99c);
+  for(let z=-950;z<=1050;z+=256) {
+    block(materials.concrete,-553,.055,z,13,.11,256,0,0xc9c4ad);
+    block(materials.stone,-563,.16,z,1.1,.32,256);
+    block(materials.stone,-543,.16,z,.8,.32,256);
+  }
 
   // A few offshore sails and a low marina pier add distant visual landmarks.
   const sailGeo=new THREE.BufferGeometry();
@@ -167,13 +175,10 @@ export function createWorld(scene) {
   for(let i=0;i<11;i++) {add(pole,materials.bark,-650-i*10,.15,355,.5,3,.5);add(pole,materials.bark,-650-i*10,.15,365,.5,3,.5);}
   block(materials.stone,-770,2,360,18,1,28);
 
-  // Roads are continuous ribbons, with mitered corners and broad sand shoulders.
-  const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=256;
-  const roadCtx=roadCanvas.getContext('2d');roadCtx.fillStyle='#646968';roadCtx.fillRect(0,0,256,256);
-  for(let i=0;i<8500;i++){const v=Math.floor(range(55,130));roadCtx.fillStyle=`rgba(${v},${v},${v},.11)`;roadCtx.fillRect(rand()*256,rand()*256,rand()*1.6+.3,rand()*1.6+.3);}
-  const roadTexture=new THREE.CanvasTexture(roadCanvas);roadTexture.wrapS=roadTexture.wrapT=THREE.RepeatWrapping;roadTexture.colorSpace=THREE.SRGBColorSpace;roadTexture.anisotropy=8;
-  const asphalt=new THREE.MeshStandardMaterial({map:roadTexture,color:0xb5b7b5,roughness:.94});
-  const shoulder=new THREE.MeshStandardMaterial({color:0xc4b798,roughness:1});
+  // Roads use PBR asphalt & stone aggregate maps plus coastal mist sheen.
+  const asphalt=new THREE.MeshStandardMaterial({map:textures.asphalt.map,normalMap:textures.asphalt.normalMap,roughnessMap:textures.asphalt.roughnessMap,normalScale:new THREE.Vector2(.28,.28),color:0xcecfcd,roughness:.94});
+  surfaceSystem.attachRoadSurfaceShader(asphalt,terrain.terrainUniforms);
+  const shoulder=new THREE.MeshStandardMaterial({color:0xc4b798,normalMap:textures.rock.normalMap,roughnessMap:textures.rock.roughnessMap,normalScale:new THREE.Vector2(.15,.15),roughness:.98});
   function ribbon(points,width,y,mat) {
     const pos=[],uv=[],idx=[];let distance=0;
     for(let i=0;i<points.length;i++) {
@@ -189,9 +194,9 @@ export function createWorld(scene) {
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,mat);
   }
-  roads.forEach((road,i)=>{if(road.elevated)return;ribbon(road.points,road.width+8,.034+i*.0002,shoulder);ribbon(road.points,road.width,.07+i*.00045,asphalt);});
+  roads.forEach((road,i)=>{if(road.elevated||road.region)return;ribbon(road.points,road.width+8,.034+i*.0002,shoulder);ribbon(road.points,road.width,.07+i*.00045,asphalt);});
   for(const s of segments) {
-    if(s.road.elevated||s.road.name==='Azure Airport Runway')continue;
+    if(s.road.elevated||s.road.region||s.road.name==='Azure Airport Runway')continue;
     const nx=-s.dz/s.length,nz=s.dx/s.length,angle=Math.atan2(s.dx,s.dz);
     for(let d=6;d<s.length-3;d+=10) {
       const x=s.a.x+s.dx*d/s.length,z=s.a.z+s.dz*d/s.length;
@@ -213,10 +218,28 @@ export function createWorld(scene) {
       }
     }
   }
-  // Zebra crossings at city intersections, deliberately clear of the route lane.
+  // Zebra crossings & signal gantries at main city intersections, clear of lanes.
   for(const x of [-500,-100,280]) for(const z of [-200,80,300,650]) {
     if(x===280&&z===650)continue;
     for(const edge of [-19,19]) for(let i=-5;i<=5;i++) block(materials.line,x+i*1.8,.093,z+edge,1.05,.018,3.7);
+    if(roadDistance(x+17.5,z+17.5)>2) {
+      add(pole,materials.dark,x+17.5,3.5,z+17.5,.18,7,.18);
+      block(materials.dark,x+14.5,6.8,z+17.5,6.2,.2,.2);
+      block(materials.dark,x+13,6.4,z+17.4,.55,1.2,.4);
+      block(materials.warmLight,x+13,6.65,z+17.15,.22,.22,.08);
+      block(materials.yellow,x+13,6.25,z+17.15,.22,.22,.08);
+    }
+  }
+  // Beachfront sunshades & pier deck lanterns along Ocean Drive sand strip.
+  for(const bz of [-280,-80,220,560,720]) {
+    add(pole,materials.bark,-586,1.65,bz,.07,3.3,.07);
+    add(cone,materials.terracotta,-586,3.35,bz,2.6,.75,2.6,0,0xe6be8a);
+    block(materials.white,-584,.28,bz-1.4,1.9,.18,.8,0,0xf0eadb);
+    block(materials.white,-584,.28,bz+1.4,1.9,.18,.8,0,0xd5c7ab);
+  }
+  for(let i=0;i<11;i++) {
+    block(materials.dark,-650-i*10,2.0,355,.16,.9,.16);
+    block(materials.warmLight,-650-i*10,2.52,355,.18,.18,.18);
   }
 
   // Palm foliage: serrated, arched ribbons rather than geometric leaf cones.
@@ -240,50 +263,70 @@ export function createWorld(scene) {
   for(let x=-425;x<660;x+=42)for(const z of [276,324])if(roadDistance(x,z)>7)palm(x,z,range(.8,1));
 
   function broadleaf(x,z,size=1) {
-    const h=7*size; add(trunk,materials.bark,x,h*.45,z,.38*size,h*.9,.38*size);
+    const gy=Math.max(0,terrain.sampleTerrainHeight(x,z));
+    const h=7*size; add(trunk,materials.bark,x,gy+h*.45,z,.38*size,h*.9,.38*size);
     const color=new THREE.Color().setHSL(range(.19,.25),range(.15,.26),range(.30,.43)).getHex();
-    add(orb,materials.foliage,x,h,z,3.8*size,3.2*size,3.8*size,rand()*6,color);
-    add(orb,materials.foliage,x+2*size,h-.8*size,z,2.8*size,2.6*size,2.8*size,rand()*6,color);
-    add(orb,materials.foliage,x-1.6*size,h-.7*size,z+1.4*size,2.6*size,2.4*size,2.6*size,rand()*6,color);
+    add(orb,materials.foliage,x,gy+h,z,3.8*size,3.2*size,3.8*size,rand()*6,color);
+    add(orb,materials.foliage,x+2*size,gy+h-.8*size,z,2.8*size,2.6*size,2.8*size,rand()*6,color);
+    add(orb,materials.foliage,x-1.6*size,gy+h-.7*size,z+1.4*size,2.6*size,2.4*size,2.6*size,rand()*6,color);
   }
   function pine(x,z,size=1) {
-    add(trunk,materials.bark,x,4*size,z,.3*size,8*size,.3*size);
+    const gy=Math.max(0,terrain.sampleTerrainHeight(x,z));
+    add(trunk,materials.bark,x,gy+4*size,z,.3*size,8*size,.3*size);
     const color=new THREE.Color().setHSL(.29,range(.1,.22),range(.22,.34)).getHex();
-    for(let n=0;n<3;n++)add(cone,materials.foliage,x,(5.7+n*2.3)*size,z,(3.5-n*.8)*size,6*size,(3.5-n*.8)*size,rand()*6,color);
+    for(let n=0;n<3;n++)add(cone,materials.foliage,x,gy+(5.7+n*2.3)*size,z,(3.5-n*.8)*size,6*size,(3.5-n*.8)*size,rand()*6,color);
   }
 
-  // Compact urban districts: stepped towers, deep window reveals, roof gardens.
+  // Compact urban districts: stepped towers, recessed canopies, roof equipment, detailed curtain glass.
   function building(x,z,w,d,h,tone,style=0) {
-    const baseH=4.8;
-    block(materials.concrete,x,.14,z,w+9,.28,d+9,0,0xc4bfae);
+    const baseH=5.2;
+    block(materials.concrete,x,.14,z,w+10,.28,d+10,0,0xbfb9a7);
+    block(materials.dark,x,.32,z,w+2.4,.64,d+2.4);
     block(materials.facade,x,baseH/2,z,w+2,baseH,d+2,0,tone);
-    block(materials.glass,x,2.3,z-d/2-1.015,w-3,3.3,.06);
-    block(materials.glass,x-w/2-1.015,2.3,z,.06,3.3,d-3);
+    // Street-facing storefront glazing + aluminum door framing + cantilevered entrance canopies.
+    for(const sign of [-1,1]) {
+      block(materials.glass,x,2.5,z+sign*(d/2+1.02),w-4,3.6,.07);
+      block(materials.glass,x+sign*(w/2+1.02),2.5,z,.07,3.6,d-4);
+      block(materials.warmLight,x,2.4,z+sign*(d/2+.86),w*.52,2.6,.06);
+      block(materials.metal,x,2.5,z+sign*(d/2+1.06),.22,3.6,.12);
+      block(materials.metal,x-2.4,2.5,z+sign*(d/2+1.06),.14,3.6,.12);
+      block(materials.metal,x+2.4,2.5,z+sign*(d/2+1.06),.14,3.6,.12);
+      block(materials.dark,x,4.75,z+sign*(d/2+2.3),w*.68,.24,2.8);
+      block(materials.warmLight,x,4.58,z+sign*(d/2+1.6),w*.55,.06,.35);
+      for(const mx of [-w*.3,w*.3])block(materials.metal,x+mx,2.4,z+sign*(d/2+3.4),.18,4.8,.18);
+    }
     block(materials.facade,x,(h+baseH)/2,z,w,h-baseH,d,0,tone);
     colliders.push({x,z,halfX:w/2+1,halfZ:d/2+1});
     const floors=Math.max(2,Math.floor((h-baseH)/3.8));
     for(let floor=0;floor<floors;floor++) {
       const y=baseH+2+floor*(h-baseH-2)/floors;
-      const wh=style===1?2.8:1.95;
+      const wh=style===1?2.85:2.05;
       for(const sign of [-1,1]) {
-        block(materials.glass,x,y,z+sign*(d/2+.025),w-3,wh,.065);
-        block(materials.glass,x+sign*(w/2+.025),y,z,.065,wh,d-3);
-        if(style===1)block(materials.white,x,y-1.5,z+sign*(d/2+.45),w+1,.26,.9);
+        block(materials.glass,x,y,z+sign*(d/2+.03),w-2.6,wh,.07);
+        block(materials.glass,x+sign*(w/2+.03),y,z,.07,wh,d-2.6);
+        if(style===1)block(materials.white,x,y-1.5,z+sign*(d/2+.48),w+1.2,.28,.95);
+        else if(style===2)block(materials.stone,x,y-1.2,z+sign*(d/2+.22),w-1.4,.22,.42);
+        else block(materials.dark,x,y-1.15,z+sign*(d/2+.12),w-2.2,.16,.22);
       }
     }
-    for(let xx=-w/2+4;xx<w/2;xx+=style===2?5:9)for(const sign of [-1,1])block(materials.facade,x+xx,(h+baseH)/2,z+sign*(d/2+.10),.36,h-baseH,.2,0,tone);
-    for(let zz=-d/2+4;zz<d/2;zz+=9)for(const sign of [-1,1])block(materials.facade,x+sign*(w/2+.10),(h+baseH)/2,z+zz,.2,h-baseH,.36,0,tone);
-    block(materials.white,x,h+.25,z,w+1.4,.5,d+1.4);
-    block(materials.concrete,x,h+.65,z,w-2,.8,d-2,0,0x9faaa0);
-    block(materials.metal,x+w*.2,h+1.9,z+d*.17,w*.22,2,d*.2);
+    for(let xx=-w/2+4;xx<w/2;xx+=style===2?5:9)for(const sign of [-1,1])block(style===2?materials.facade:materials.dark,x+xx,(h+baseH)/2,z+sign*(d/2+.12),style===2?.42:.18,h-baseH,.24,0,style===2?tone:null);
+    for(let zz=-d/2+4;zz<d/2;zz+=9)for(const sign of [-1,1])block(materials.facade,x+sign*(w/2+.12),(h+baseH)/2,z+zz,.24,h-baseH,.42,0,tone);
+    block(materials.white,x,h+.25,z,w+1.6,.55,d+1.6);
+    block(materials.concrete,x,h+.68,z,w-2,.85,d-2,0,0x9aa49b);
+    block(materials.metal,x+w*.2,h+1.95,z+d*.17,w*.24,2.1,d*.22);
+    block(materials.dark,x+w*.2,h+2.0,z+d*.17,w*.25,1.1,d*.23);
+    block(materials.dark,x-w*.22,h+1.45,z+d*.2,w*.14,1.1,d*.14);
     if(h>45) {
-      block(materials.facade,x-w*.18,h+3,z-d*.14,w*.36,5,d*.4,0,tone);
-      block(materials.white,x-w*.18,h+5.6,z-d*.14,w*.38,.45,d*.42);
-      add(pole,materials.metal,x-w*.18,h+10,z-d*.14,.13,9,.13);
+      block(materials.facade,x-w*.18,h+3.2,z-d*.14,w*.36,5.4,d*.4,0,tone);
+      block(materials.white,x-w*.18,h+6.0,z-d*.14,w*.38,.45,d*.42);
+      block(materials.white,x+w*.08,h+1.16,z-d*.18,12,.14,12);
+      block(materials.dark,x+w*.08,h+1.25,z-d*.18,7,.1,7);
+      add(pole,materials.metal,x-w*.18,h+11,z-d*.14,.14,10,.14);
+      add(orb,materials.warmLight,x-w*.18,h+16.2,z-d*.14,.35,.35,.35);
     }
     if(style===1)for(const sign of [-1,1])for(let i=0;i<3;i++) {
-      block(materials.terracotta,x+sign*(w/2+2.5),.55,z+(i-1)*d*.3,2.3,1.1,3.5);
-      add(orb,materials.foliage,x+sign*(w/2+2.5),1.2,z+(i-1)*d*.3,1.2,.7,1.6,0,0x60734b);
+      block(materials.terracotta,x+sign*(w/2+2.6),.55,z+(i-1)*d*.3,2.3,1.1,3.5);
+      add(orb,materials.foliage,x+sign*(w/2+2.6),1.25,z+(i-1)*d*.3,1.25,.75,1.65,0,0x556b40);
     }
   }
   const palette=[0xe5ddc9,0xd3c8b4,0xf0e6d3,0xbcbcaf,0xc9c0ac,0xd5d5c7,0xe7d7bd];
@@ -360,6 +403,11 @@ export function createWorld(scene) {
     add(pole,materials.metal,-564,.9,z+27.5,.07,1.8,.07);
     block(materials.metal,-564,1.65,z+13.75,.065,.065,27.5);
     block(materials.metal,-564,.7,z+13.75,.045,.045,27.5);
+    // Warm boardwalk bollard lights & roadside storm drain grates along Ocean Drive.
+    block(materials.dark,-546,.42,z,.24,.84,.24);
+    block(materials.warmLight,-546,.88,z,.20,.14,.20);
+    add(disk,materials.dark,-488,.082,z,.45,.02,.45);
+    add(disk,materials.dark,-512,.082,z+28,.45,.02,.45);
   }
   // Small lane reflectors along the sweeping highway create a strong night route.
   for(const s of segments.filter(s=>s.road.name==='Crown Highway'))for(let d=12;d<s.length;d+=28){
@@ -405,32 +453,20 @@ export function createWorld(scene) {
     if(roadDistance(x,z)<18)continue;
     if(buildingSites.some(b=>Math.abs(x-b[0])<b[2]/2+10&&Math.abs(z-b[1])<b[3]/2+10))continue;
     const size=range(1.2,4.5);
-    add(orb,materials.foliage,x,size*.35,z,size,size*.5,size*.8,rand()*6,rand()<.7?0x899065:0xa3a180);
+    const gy=Math.max(0,terrain.sampleTerrainHeight(x,z));
+    add(orb,materials.foliage,x,gy+size*.35,z,size,size*.5,size*.8,rand()*6,rand()<.7?0x899065:0xa3a180);
   }
 
-  // Distant, smoothly shaded coastal mountains: no inaccessible collision walls.
-  function mountains(x,z,radius,height,tint) {
-    const positions=[],indices=[],colors=[],segmentsCount=44,rings=10;
-    const noise=Array.from({length:segmentsCount},()=>range(.75,1.18));
-    for(let ring=0;ring<=rings;ring++) {
-      const t=ring/rings;
-      for(let j=0;j<segmentsCount;j++){
-        const a=j/segmentsCount*Math.PI*2,n=noise[j];
-        const r=radius*Math.pow(1-t,.82)*(1+Math.sin(a*3+t*4)*.10);
-        const yy=height*Math.pow(t,1.25)*(ring===rings?1:(.88+n*.12));
-        positions.push(x+Math.cos(a)*r,yy-4,z+Math.sin(a)*r*.8);
-        const c=new THREE.Color(tint).multiplyScalar(.82+n*.13+t*.08);colors.push(c.r,c.g,c.b);
-        if(ring<rings){const k=ring*segmentsCount+j,next=ring*segmentsCount+(j+1)%segmentsCount;indices.push(k,k+segmentsCount,next,next,k+segmentsCount,next+segmentsCount);}
-      }
-    }
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
-    return mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  // Coastal pine groves along rolling hills and valley edges.
+  for(let i=0;i<140;i++) {
+    const zone=i%3;
+    const x=zone===0?range(1395,2210):zone===1?range(-580,110):range(-420,1340);
+    const z=zone===0?range(1010,2210):zone===1?range(1530,2210):range(-1070,-855);
+    if(roadDistance(x,z)<24)continue;
+    pine(x,z,range(.95,1.85));
   }
-  for(let i=0;i<9;i++)mountains(3400+range(-150,600),-1600+i*430,range(430,680),range(200,510),i%2?0x969c91:0x9ba197);
-  for(let i=0;i<7;i++)mountains(-400+i*450,3200+range(-80,450),range(440,680),range(200,430),i%2?0x929e98:0xa8aba0);
-  for(let i=0;i<5;i++)mountains(1500+i*210,-1800+range(-120,120),range(410,600),range(200,360),0xa3a391);
-  // Headland on the far northern coast supports the lighthouse landmark.
-  mountains(-570,1580,270,45,0xa9ae90);
+
+  // Lighthouse on the northern headland perched cleanly above eroded rock terrain.
   add(trunk,materials.white,-650,43,1540,5,42,5);
   add(disk,materials.terracotta,-650,57,1540,4.3,8,4.3);
   add(disk,materials.white,-650,65,1540,6,1.2,6);
@@ -438,95 +474,144 @@ export function createWorld(scene) {
   add(cone,materials.dark,-650,74,1540,6,4,6);
   add(orb,materials.warmLight,-650,70,1540,2,2,2);
 
-  const speedTraps = [
-    { id: 'trap-ocean', name: 'Ocean Boulevard Radar', x: -500, z: 100, speedLimit: 200, width: 28 },
-    { id: 'trap-bridge', name: 'Sapphire Bay Sprint', x: -100, z: 1200, speedLimit: 240, width: 30 },
-    { id: 'trap-runway', name: 'Runway Speed Check', x: 2020, z: 200, speedLimit: 320, width: 65 },
-    { id: 'trap-highway', name: 'Crown Highway Trap', x: 780, z: 20, speedLimit: 210, width: 26 },
-  ];
-  for (const trap of speedTraps) {
-    const y = trap.z >= 938 && trap.z <= 1452 && trap.x >= -116 && trap.x <= -84 ? bridgeHeight(trap.z) : 0;
-    const isNS = Math.abs(trap.x - 780) > 10;
-    const span = trap.width * 0.5 + 2.5;
-    if (isNS) {
-      block(materials.metal, trap.x - span, y + 4, trap.z, 0.6, 8, 0.6);
-      block(materials.metal, trap.x + span, y + 4, trap.z, 0.6, 8, 0.6);
-      block(materials.metal, trap.x, y + 7.8, trap.z, span * 2 + 1, 0.5, 0.8);
-      block(materials.yellow, trap.x, y + 7.3, trap.z, span * 1.5, 0.15, 0.85);
-      block(materials.dark, trap.x, y + 7.2, trap.z, 1.4, 0.7, 1.2);
-      block(materials.warmLight, trap.x, y + 7.2, trap.z + 0.6, 0.4, 0.4, 0.1);
-    } else {
-      block(materials.metal, trap.x, y + 4, trap.z - span, 0.6, 8, 0.6);
-      block(materials.metal, trap.x, y + 4, trap.z + span, 0.6, 8, 0.6);
-      block(materials.metal, trap.x, y + 7.8, trap.z, 0.8, 0.5, span * 2 + 1);
-      block(materials.yellow, trap.x, y + 7.3, trap.z, 0.85, 0.15, span * 1.5);
-      block(materials.dark, trap.x, y + 7.2, trap.z, 1.2, 0.7, 1.4);
-      block(materials.warmLight, trap.x + 0.6, y + 7.2, trap.z, 0.1, 0.4, 0.4);
-    }
-  }
-
-  const stuntRamps = [
-    { id: 'ramp-beach', name: 'Ocean Beach Stunt Ramp', x: -540, z: 250, heading: 0, width: 8, height: 3.5, length: 12 },
-    { id: 'ramp-airport', name: 'Airport Mega Launch', x: 2020, z: -120, heading: 0, width: 14, height: 5.5, length: 18 },
-    { id: 'ramp-downtown', name: 'Crown Marina Stunt', x: 120, z: 420, heading: Math.PI / 2, width: 8, height: 4.0, length: 14 }
-  ];
-  for (const r of stuntRamps) {
-    block(materials.concrete, r.x, r.height * 0.4, r.z, r.width, r.height * 0.8, r.length, r.heading, 0xd4cbaf);
-    block(materials.yellow, r.x, r.height * 0.85, r.z + r.length * 0.35, r.width, 0.15, 1.2, r.heading, 0xfacc15);
-  }
-  const payAndSpray = { x: 95, z: 360, name: "Pay 'n' Spray", description: "Respray your vehicle to lose police wanted level." };
-  block(materials.concrete, payAndSpray.x, 3.5, payAndSpray.z, 14, 7, 18, 0, 0x475569);
-  block(materials.dark, payAndSpray.x, 2.5, payAndSpray.z + 9, 8, 5, 0.5, 0, 0x0f172a);
-  block(materials.warmLight, payAndSpray.x, 6.2, payAndSpray.z + 9.2, 11, 1.2, 0.2, 0, 0xf43f5e);
-
-  // Finish all repeated props as a small set of instanced draw calls.
-  for(const {geom,mat,items} of batches.values()) {
+  // Flush repeated props into 512m spatial chunks with Layer 0/1 LOD separation for frustum & reflection culling.
+  for(const {cx,cz,isDetail,geom,mat,items} of batches.values()) {
     const inst=new THREE.InstancedMesh(geom,mat,items.length);
     items.forEach((item,i)=>{inst.setMatrixAt(i,item.matrix);if(item.color!==null)inst.setColorAt(i,new THREE.Color(item.color));});
     inst.instanceMatrix.needsUpdate=true;
     if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
-    inst.castShadow=mat!==materials.line&&mat!==materials.yellow&&mat!==materials.warmLight;
-    inst.receiveShadow=true;inst.computeBoundingSphere();group.add(inst);
+    inst.castShadow=!isDetail&&mat!==materials.line&&mat!==materials.yellow&&mat!==materials.warmLight;
+    inst.receiveShadow=true;inst.computeBoundingSphere();
+    if(isDetail)inst.layers.set(1);
+    const chunk=getChunk(cx,cz);
+    (isDetail?chunk.detailGroup:chunk.group).add(inst);
   }
-  const places=[createBridge(scene),createDistricts(scene),createRailway(scene),createAirport(scene)];
+  const regionSystem=buildInternationalRegions(scene,textures,terrain,roadDistance,chunkMap,colliders,materials);
+  const places=[createBridge(scene),createDistricts(scene,textures,chunkMap),createRailway(scene),createAirport(scene)];
+  const chunks=[...chunkMap.values()];
+  function updateChunks(camPos,quality='high',isTouch=false) {
+    if(!camPos)return;
+    const scale=isTouch?.78:1;
+    const baseDist=(quality==='low'?820:quality==='medium'?1180:quality==='high'?1750:2650)*scale;
+    const detDist=(quality==='low'?260:quality==='medium'?440:quality==='high'?760:1150)*scale;
+    const maxC2=baseDist*baseDist,maxD2=detDist*detDist;
+    for(let i=0;i<chunks.length;i++) {
+      const c=chunks[i],dx=c.centerX-camPos.x,dz=c.centerZ-camPos.z,d2=dx*dx+dz*dz;
+      const vis=d2<=maxC2;
+      c.group.visible=vis;
+      if(vis)c.detailGroup.visible=d2<=maxD2;
+    }
+  }
   const landmarks=[
-    {id:'coast',name:'Ocean Drive',kind:'coast',x:-494,z:0,arrival:{x:-494,z:0,heading:0},description:'Palm-lined coastline and seaside cafes.'},
+    {id:'coast',name:'Ocean Drive',kind:'coast',x:-494,z:0,arrival:{x:-494,z:0,heading:0},description:'Palm-lined coastline, seaside cafes and reflective bay.'},
     {id:'city',name:'Crown Downtown',kind:'city',x:80,z:300,arrival:{x:80,z:300,heading:Math.PI/2},description:'The original city centre, towers and marina.'},
     ...places.flatMap(place=>place.landmarks)
   ];
   colliders.push(...places.flatMap(place=>place.colliders));
-  let nightTarget=0,nightAmount=0;
-  const dayFog=new THREE.Color(0xd9c7ab),nightFog=new THREE.Color(0x1c293c);
-  const daySky=new THREE.Color(0xc7e3e7),nightSky=new THREE.Color(0x8194bf);
-  const daySun=new THREE.Color(0xffe1b1),nightSun=new THREE.Color(0x9db9e5);
-  const sunOffset=new THREE.Vector3(-320,420,330);
-  function update(dt,time,carPosition) {
-    nightAmount=THREE.MathUtils.damp(nightAmount,nightTarget,1.4,Math.min(dt,.1));
-    waterUniforms.time.value=time;
-    waterUniforms.night.value=nightAmount;
-    skyMaterial.uniforms.night.value=nightAmount;
-    scene.fog.color.copy(dayFog).lerp(nightFog,nightAmount);
-    scene.fog.density=THREE.MathUtils.lerp(.00052,.00065,nightAmount);
-    hemisphere.color.copy(daySky).lerp(nightSky,nightAmount);
-    hemisphere.intensity=THREE.MathUtils.lerp(2.1,.75,nightAmount);
-    ambient.intensity=THREE.MathUtils.lerp(.24,.2,nightAmount);
-    sun.color.copy(daySun).lerp(nightSun,nightAmount);sun.intensity=THREE.MathUtils.lerp(3.2,.7,nightAmount);
-    materials.warmLight.emissiveIntensity=THREE.MathUtils.lerp(.7,3.5,nightAmount);
-    materials.glass.emissive.setHex(0xefc174);materials.glass.emissiveIntensity=nightAmount*.15;
-    for(const place of places)place.update(dt,time,nightAmount);
-    if(carPosition) {
-      // Quantize to avoid shimmering shadows while following high speed driving.
-      const x=Math.round(carPosition.x/8)*8,z=Math.round(carPosition.z/8)*8;
-      sun.target.position.set(x,0,z);sun.position.copy(sunOffset).add(sun.target.position);
+  // Build spatial hash index over all colliders for O(1) 120 Hz physics queries.
+  const colliderGrid=new Map();
+  let colQueryStamp=0;
+  const colQueryOut=[];
+  for(const b of colliders) {
+    const minCx=Math.floor((b.x-b.halfX)/CELL_SIZE), maxCx=Math.floor((b.x+b.halfX)/CELL_SIZE);
+    const minCz=Math.floor((b.z-b.halfZ)/CELL_SIZE), maxCz=Math.floor((b.z+b.halfZ)/CELL_SIZE);
+    for(let cx=minCx;cx<=maxCx;cx++)for(let cz=minCz;cz<=maxCz;cz++){
+      const k=segKey(cx,cz);if(!colliderGrid.has(k))colliderGrid.set(k,[]);colliderGrid.get(k).push(b);
     }
   }
+  function queryColliders(x,z,radius=12) {
+    colQueryOut.length=0;
+    colQueryStamp=(colQueryStamp+1)|0;
+    const minCx=Math.floor((x-radius)/CELL_SIZE), maxCx=Math.floor((x+radius)/CELL_SIZE);
+    const minCz=Math.floor((z-radius)/CELL_SIZE), maxCz=Math.floor((z+radius)/CELL_SIZE);
+    for(let cx=minCx;cx<=maxCx;cx++)for(let cz=minCz;cz<=maxCz;cz++){
+      const list=colliderGrid.get(segKey(cx,cz));
+      if(!list)continue;
+      for(let i=0;i<list.length;i++){
+        const b=list[i];
+        if(b._qs!==colQueryStamp){b._qs=colQueryStamp;colQueryOut.push(b);}
+      }
+    }
+    return colQueryOut;
+  }
+  const sunOffset=new THREE.Vector3();
+  let lastViewportH=720;
+
+  function heightAt(x,z,curY=0) {
+    const tf=evaluateTunnelFloor(x,z);
+    if(tf)return tf.floorY;
+    const splineY=sampleSplineRoadElevation(x,z,curY);
+    const base=Math.max(bridgeHeight(x,z),terrain.sampleTerrainHeight(x,z));
+    return splineY!==null?Math.max(base,splineY):base;
+  }
+
+  function surfaceAt(x,z,curY=0) {
+    if(isRoad(x,z))return {surface:'asphalt',softness:0};
+    const info=terrain.sampleSurfaceInfo(x,z);
+    if(x>=2250&&z>=2100&&info.height>16)return {surface:'snow',softness:.74};
+    if(info.sand>.5)return {surface:'sand',softness:.95};
+    return {surface:'offroad',softness:.68};
+  }
+
+  const regFogTemp=new THREE.Color();
+  const regSkyTemp=new THREE.Color();
+  function update(dt,time,carPosition,extra={}) {
+    const w=weather.update(dt);
+    const nightAmount=w.night;
+    if(extra.viewportHeight)lastViewportH=extra.viewportHeight;
+
+    const region=carPosition?getRegionAt(carPosition.x,carPosition.z):REGIONS.usa;
+    const biomeBlend=(1-nightAmount)*.22;
+    if(biomeBlend>.01){
+      regFogTemp.setHex(region.fogTint);
+      regSkyTemp.setHex(region.skyHorizon);
+      w.fogColor.lerp(regFogTemp,biomeBlend);
+      w.skyHorizon.lerp(regSkyTemp,biomeBlend*.85);
+    }
+
+    const cloudMod=clouds.sampleCloudShadow(carPosition?.x||0,carPosition?.z||0,time,w.cloudCover);
+    scene.fog.color.copy(w.fogColor);
+    scene.fog.density=w.fogDensity;
+    hemisphere.color.copy(w.hemiSky);
+    hemisphere.groundColor.copy(w.hemiGround);
+    hemisphere.intensity=w.hemiIntensity;
+    ambient.intensity=w.ambientIntensity;
+    sun.color.copy(w.sunColor);
+    sun.intensity=w.sunIntensity*cloudMod;
+
+    materials.warmLight.emissiveIntensity=THREE.MathUtils.lerp(.75,3.8,nightAmount);
+    materials.glass.emissiveIntensity=THREE.MathUtils.lerp(.08,1.18,nightAmount);
+
+    atmosphere.update(time,w);
+    clouds.update(time,nightAmount,w.cloudCover,w.mistDensity,w.sunDir,w.sunColor,w.hemiSky);
+    terrain.update(carPosition,time,w.mistWetness);
+    updateChunks(extra.cameraPosition||carPosition,extra.quality||'high',!!extra.isTouch);
+    waterSystem.update(dt,time,nightAmount,w.fogColor,w.fogDensity,w.sunDir,w.sunColor,w.skyHorizon,w.skyZenith,extra.headlights);
+    surfaceSystem.update(dt,lastViewportH,nightAmount,w.sunColor,extra.active!==false);
+
+    for(const place of places)place.update(dt,time,nightAmount);
+    if(carPosition) {
+      // Quantize shadow target to world texels to eliminate edge shimmer at speed.
+      const x=Math.round(carPosition.x/8)*8,z=Math.round(carPosition.z/8)*8;
+      sun.target.position.set(x,0,z);
+      sunOffset.copy(w.sunDir).multiplyScalar(560);
+      sun.position.copy(sunOffset).add(sun.target.position);
+    }
+    return w;
+  }
   return {
-    roads,colliders,sun,landmarks,
-    mapWater:[{minX:-625,maxX:645,minZ:1090,maxZ:1290}],
+    roads,colliders,queryColliders,chunks,updateChunks,sun,landmarks,
+    extraLandmarks:EXPANSION_LANDMARKS,regions:REGIONS,getRegionAt,tunnels:TUNNELS,
+    streamRegionAssets:(assetManager,quality)=>regionSystem.streamAssets(assetManager,quality),
+    textures,weather,atmosphere,clouds,terrain,water:waterSystem,surfaceSystem,
+    mapWater:[{minX:-625,maxX:645,minZ:1090,maxZ:1290},...WATER_POOLS],
     railwayRoute:[{x:910,z:-600},{x:910,z:1150},{x:1280,z:1150},{x:1280,z:-600},{x:910,z:-600}],
     spawn:{x:-494,z:0,heading:0},
     checkpoints:[{x:-500,z:180},{x:-500,z:600},{x:-500,z:910},{x:-100,z:940},{x:550,z:940},{x:670,z:590},{x:780,z:150},{x:760,z:-254},{x:595,z:-580},{x:240,z:-751},{x:-170,z:-815},{x:-500,z:-680},{x:-500,z:-240}],
-    bounds:{minX:-625,maxX:2300,minZ:-1100,maxZ:2300},
-    isRoad,heightAt:bridgeHeight,update,setNight:(value)=>{nightTarget=value?1:0;},speedTraps,stuntRamps,payAndSpray
+    bounds:{minX:-625,maxX:5200,minZ:-3450,maxZ:5150},
+    isRoad,heightAt,surfaceAt,update,
+    setNight:(value)=>{weather.setNight(value);},
+    setWeather:(mode)=>{weather.setMode(mode);},
+    setQuality:(quality)=>{waterSystem.setQuality(quality);},
   };
 }
