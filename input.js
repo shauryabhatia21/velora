@@ -1,10 +1,10 @@
 /** Keyboard, touch and standard-layout Gamepad API input for VELORA. */
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(value) ? value : 0));
-const neutral = () => ({ throttle: 0, brake: 0, steer: 0, handbrake: false, boost: false, horn: false, lookX: 0, lookY: 0, fire: false, sprint: false, jump: false });
-const ACTION_KEYS = Object.freeze({ Escape: 'pause', KeyC: 'camera', KeyR: 'reset', KeyM: 'map', KeyF: 'enterExit', Enter: 'start', KeyG: 'garage', KeyQ: 'prevWeapon', KeyE: 'nextWeapon' });
-const DRIVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyH', 'ControlLeft', 'ControlRight']);
+const neutral = () => ({ throttle: 0, brake: 0, steer: 0, handbrake: false, boost: false, lookX: 0, lookY: 0 });
+const ACTION_KEYS = Object.freeze({ Escape: 'pause', KeyC: 'camera', KeyR: 'reset', KeyM: 'map', KeyF: 'fullscreen', KeyL: 'headlights', KeyV: 'weather', Enter: 'start' });
+const DRIVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight']);
 const PAD_ACTIONS = Object.freeze({ camera: 3, reset: 2, pause: 9, map: 8 });
-const ACTIONS = new Set(['pause', 'camera', 'reset', 'map', 'fullscreen', 'start', 'garage', 'horn', 'enterExit', 'prevWeapon', 'nextWeapon']);
+const ACTIONS = new Set(['pause', 'camera', 'reset', 'map', 'fullscreen', 'headlights', 'weather', 'start']);
 const editable = target => !!target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable || !!target.closest?.('[contenteditable="true"]'));
 const interactive = target => editable(target) || !!target?.closest?.('button,a,[role="button"],[role="slider"]');
 
@@ -139,10 +139,6 @@ export class InputController {
       steer: strongest(keyboardSteer, pad.steer, touch.steer),
       handbrake: held('Space') || pad.handbrake || touch.handbrake,
       boost: held('ShiftLeft', 'ShiftRight') || pad.boost || touch.boost,
-      horn: held('KeyH'),
-      fire: held('ControlLeft', 'ControlRight'),
-      sprint: held('ShiftLeft', 'ShiftRight') || pad.boost || touch.boost,
-      jump: held('Space') || pad.handbrake || touch.handbrake,
       lookX: strongest(pad.lookX, touch.lookX),
       lookY: strongest(pad.lookY, touch.lookY),
     };
@@ -161,26 +157,6 @@ export class InputController {
     } else if (Object.hasOwn(this._touch, name)) {
       this._touch[name] = clamp(Number(value), name === 'throttle' || name === 'brake' ? 0 : -1, 1);
     }
-  }
-
-  rumble(weak = 0.3, strong = 0.4, duration = 120) {
-    if (this._destroyed || this._suspended || document.hidden) return;
-    try {
-      const pad = this._pollGamepad();
-      if (pad?.vibrationActuator?.playEffect) {
-        pad.vibrationActuator.playEffect('dual-rumble', {
-          startDelay: 0,
-          duration: clamp(duration, 10, 600),
-          weakMagnitude: clamp(weak, 0, 1),
-          strongMagnitude: clamp(strong, 0, 1),
-        }).catch(() => {});
-      }
-    } catch {}
-    try {
-      if (matchMedia('(pointer:coarse)').matches && navigator.vibrate) {
-        navigator.vibrate(Math.min(duration, 100));
-      }
-    } catch {}
   }
 
   clear() {
